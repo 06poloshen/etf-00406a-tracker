@@ -107,28 +107,32 @@ def fetch_twse_day(date_str: str):
 
 def fetch_latest_nav(fallback_nav=None):
     """抓取 00406A 最新每單位淨值，失敗時沿用前一筆有效淨值"""
+    session = requests.Session()
     headers = {
         "User-Agent": (
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
             "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-        )
+        ),
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7",
     }
     urls = [
-        "https://trustrt.fbs.com.tw/w/wr/wr02_ACDS171-E00900406A.djhtm",
-        "https://www.wantgoo.com/stock/etf/00406a/discount-premium",
         "https://www.ctbcinvestments.com.tw/Etf/00682450/Combination",
+        "https://www.ctbcinvestments.com.tw/Etf/INav",
+        "https://trustrt.fbs.com.tw/w/wr/wr02_ACDS171-E00900406A.djhtm",
     ]
     for url in urls:
         try:
-            resp = requests.get(url, headers=headers, timeout=12)
+            resp = session.get(url, headers=headers, timeout=12)
             resp.raise_for_status()
             text = re.sub(r"<[^>]+>", " ", resp.text)
             text = re.sub(r"\s+", " ", text)
 
             patterns = [
-                r"基金每單位淨值[^0-9]{0,30}(\d+\.\d{2})",
-                r"每單位淨值[^0-9]{0,30}(\d+\.\d{2})",
-                r"淨值\s*(\d+\.\d{2})",
+                r"基金每單位淨值(?:\(台幣\))?[^0-9]{0,30}(\d+\.\d{2})",
+                r"每單位淨值(?:\(台幣\))?[^0-9]{0,30}(\d+\.\d{2})",
+                r"預估淨值[^0-9]{0,30}(\d+\.\d{2})",
+                r"最新淨值[^0-9]{0,30}(\d+\.\d{2})",
             ]
             for pat in patterns:
                 m = re.search(pat, text)
@@ -269,6 +273,7 @@ def main():
     prev_navs = [r["nav"] for r in records if r.get("nav") is not None]
     last_known_nav = prev_navs[-1] if prev_navs else None
     nav = fetch_latest_nav(fallback_nav=last_known_nav)
+    print(f"Fetched NAV for {iso_date}: {nav}")
 
     existing_by_date = {r["date"]: r for r in records}
     base_row = existing_by_date.get(iso_date, {"date": iso_date})
