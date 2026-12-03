@@ -106,7 +106,7 @@ def fetch_twse_day(date_str: str):
 
 
 def fetch_latest_nav(fallback_nav=None):
-    """抓取 00406A 最新每單位淨值，失敗時沿用前一筆有效淨值"""
+    """抓取 00406A 最新每單位淨值，抓不到時沿用前一筆有效淨值"""
     session = requests.Session()
     headers = {
         "User-Agent": (
@@ -115,11 +115,13 @@ def fetch_latest_nav(fallback_nav=None):
         ),
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Accept-Language": "zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7",
+        "Referer": "https://www.twse.com.tw/",
     }
     urls = [
-        "https://www.ctbcinvestments.com.tw/Etf/00682450/Combination",
-        "https://www.ctbcinvestments.com.tw/Etf/INav",
+        "https://www.wantgoo.com/stock/etf/00406a",
+        "https://www.wantgoo.com/stock/etf/00406a/discount-premium",
         "https://trustrt.fbs.com.tw/w/wr/wr02_ACDS171-E00900406A.djhtm",
+        "https://www.ctbcinvestments.com.tw/Etf/00682450/Combination",
     ]
     for url in urls:
         try:
@@ -129,10 +131,11 @@ def fetch_latest_nav(fallback_nav=None):
             text = re.sub(r"\s+", " ", text)
 
             patterns = [
-                r"基金每單位淨值(?:\(台幣\))?[^0-9]{0,30}(\d+\.\d{2})",
-                r"每單位淨值(?:\(台幣\))?[^0-9]{0,30}(\d+\.\d{2})",
-                r"預估淨值[^0-9]{0,30}(\d+\.\d{2})",
-                r"最新淨值[^0-9]{0,30}(\d+\.\d{2})",
+                r"基金每單位淨值(?:\(台幣\))?[^0-9]{0,35}(\d+\.\d{2})",
+                r"每單位淨值(?:\(台幣\))?[^0-9]{0,35}(\d+\.\d{2})",
+                r"預估淨值[^0-9]{0,35}(\d+\.\d{2})",
+                r"最新淨值[^0-9]{0,35}(\d+\.\d{2})",
+                r"折溢價[^0-9]{0,40}淨值[^0-9]{0,20}(\d+\.\d{2})",
             ]
             for pat in patterns:
                 m = re.search(pat, text)
