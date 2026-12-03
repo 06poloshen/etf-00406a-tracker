@@ -7,18 +7,25 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f9; color: #1f2937; margin: 0; padding: 20px; }
-    .container { max-width: 980px; margin: 0 auto; }
+    .container { max-width: 1040px; margin: 0 auto; }
     .card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
     .advice-box { border-left: 5px solid #10b981; background: #f9fafb; padding: 14px 16px; border-radius: 8px; }
     .advice-box.TRIM { border-left-color: #ef4444; background: #fef2f2; }
     .advice-box.CAUTION { border-left-color: #f59e0b; background: #fffbeb; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; margin-top: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-top: 14px; }
     .kpi { background: #f8fafc; border-radius: 8px; padding: 12px; }
-    .kpi .label { font-size: 12px; color: #6b7280; }
-    .kpi .val { font-size: 19px; font-weight: 700; margin-top: 4px; }
+    .kpi .label { font-size: 12px; color: #6b7280; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .kpi .hint { font-size: 11px; color: #2563eb; background: #eff6ff; padding: 1px 6px; border-radius: 999px; font-weight: 500; }
+    .kpi .val { font-size: 18px; font-weight: 700; margin-top: 6px; }
+    .sub-val { font-size: 12px; color: #4b5563; margin-top: 4px; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 10px; }
+    .panel-box { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; }
+    .sim-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 10px; font-size: 13px; }
+    .sim-row label { display: flex; flex-direction: column; gap: 4px; color: #374151; }
+    .sim-row input { padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 6px; width: 120px; }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td { padding: 8px 10px; border-bottom: 1px solid #e5e7eb; text-align: right; }
-    th:first-child, td:first-child, td:nth-child(2) { text-align: left; }
+    th:first-child, td:first-child, td:nth-child(2), td:nth-child(3) { text-align: left; }
     .meta { font-size: 12px; color: #6b7280; margin-top: 6px; line-height: 1.5; }
   </style>
 </head>
@@ -37,8 +44,57 @@
     </div>
 
     <div class="card">
-      <h3 style="margin-top:0;">00406A vs. 大盤漲跌幅與折溢價走勢</h3>
-      <canvas id="trendChart" height="100"></canvas>
+      <h3 style="margin-top:0;">淨值變化追蹤＆Covered Call 權利金／當期可配評估</h3>
+      <div class="two-col">
+        <div class="panel-box">
+          <div style="font-weight:700;font-size:15px;">淨值水位與健康度判斷</div>
+          <div id="nav-summary" class="sub-val" style="margin-top:8px;line-height:1.6;">--</div>
+          <div id="nav-rule" class="meta">--</div>
+        </div>
+        <div class="panel-box">
+          <div style="font-weight:700;font-size:15px;">Covered Call 權利金與當期可配試算</div>
+          <div id="payout-summary" class="sub-val" style="margin-top:8px;line-height:1.6;">--</div>
+          <div class="sim-row">
+            <label>
+              <span>前次配息基準(元)</span>
+              <input id="sim-prev-div" type="number" step="0.001" value="0.138" />
+            </label>
+            <label>
+              <span>權利金/波動強度(%)</span>
+              <input id="sim-premium-pct" type="number" step="0.1" value="1.5" />
+            </label>
+            <label>
+              <span>持有張數(試算現金流)</span>
+              <input id="sim-lots" type="number" step="1" value="10" />
+            </label>
+          </div>
+          <div id="payout-sim-result" class="meta" style="margin-top:8px;color:#111827;font-weight:500;">--</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">00406A vs. 大盤漲跌幅、淨值與折溢價走勢</h3>
+      <canvas id="trendChart" height="105"></canvas>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">00406A 歷次配息紀錄</h3>
+      <div class="meta" style="margin-bottom:10px;">配息來源以賣出選擇權權利金為主，實際金額與除息日程以投信公告為準。</div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>除息日</th>
+              <th>發放日</th>
+              <th>收益來源</th>
+              <th>每單位配息(元)</th>
+              <th>較前次差距</th>
+            </tr>
+          </thead>
+          <tbody id="dividend-tbody"></tbody>
+        </table>
+      </div>
     </div>
 
     <div class="card">
@@ -50,10 +106,11 @@
               <th>日期</th>
               <th>建議燈號</th>
               <th>00406A 市價</th>
+              <th>淨值</th>
               <th>00406A 漲跌</th>
               <th>大盤漲跌</th>
               <th>相對大盤</th>
-              <th>折溢價</th>
+              <th>真實折溢價</th>
               <th>三大法人(張)</th>
             </tr>
           </thead>
@@ -64,38 +121,154 @@
   </div>
 
   <script>
-    const fmtPct = (v) => (v === null || v === undefined) ? "-" : `${v > 0 ? "+" : ""}${Number(v).toFixed(2)}%`;
-    const fmtPp = (v) => (v === null || v === undefined) ? "-" : `${v > 0 ? "+" : ""}${Number(v).toFixed(2)}pp`;
-    const fmtNum = (v) => (v === null || v === undefined) ? "-" : Number(v).toLocaleString();
+    const fmtPct = (v) => (v === null || v === undefined || Number.isNaN(Number(v))) ? "-" : `${Number(v) > 0 ? "+" : ""}${Number(v).toFixed(2)}%`;
+    const fmtPp = (v) => (v === null || v === undefined || Number.isNaN(Number(v))) ? "-" : `${Number(v) > 0 ? "+" : ""}${Number(v).toFixed(2)}pp`;
+    const fmtNum = (v) => (v === null || v === undefined || Number.isNaN(Number(v))) ? "-" : Number(v).toLocaleString();
+    const fmtPrice = (v) => (v === null || v === undefined || Number.isNaN(Number(v))) ? "-" : Number(v).toFixed(2);
+
+    let latestRecord = null;
+    let dividendList = [];
+
+    function updateSimulation() {
+      const prevDiv = parseFloat(document.getElementById("sim-prev-div").value) || 0.138;
+      const premStrength = parseFloat(document.getElementById("sim-premium-pct").value) || 1.5;
+      const lots = Math.max(0, parseFloat(document.getElementById("sim-lots").value) || 0);
+
+      const nav = latestRecord && latestRecord.nav ? Number(latestRecord.nav) : null;
+      const volFactor = Math.min(1.15, Math.max(0.75, 0.85 + premStrength * 0.08));
+      let navFactor = 1.0;
+      if (nav !== null) {
+        if (nav < 6.0) navFactor = 0.78;
+        else if (nav < 6.8) navFactor = 0.90;
+        else if (nav >= 7.5) navFactor = 1.05;
+      }
+
+      const estPerUnit = prevDiv * volFactor * navFactor;
+      const achieveRatio = prevDiv > 0 ? (estPerUnit / prevDiv) * 100 : 100;
+      const diffPerUnit = estPerUnit - prevDiv;
+      const estCash = Math.round(estPerUnit * lots * 1000);
+      const prevCash = Math.round(prevDiv * lots * 1000);
+
+      let statusLabel = "足額達標";
+      if (achieveRatio < 80) statusLabel = "大幅縮水風險（注意降息/侵蝕淨值）";
+      else if (achieveRatio < 95) statusLabel = "略低於前次水準（留意權利金縮水）";
+
+      document.getElementById("payout-summary").innerHTML = `
+        前次配息基準：<b>${prevDiv.toFixed(3)} 元/單位</b>｜目前推估可配：<b>${estPerUnit.toFixed(3)} 元/單位</b><br/>
+        距離前次差距：<b>${diffPerUnit > 0 ? "+" : ""}${diffPerUnit.toFixed(3)} 元（達成率 ${achieveRatio.toFixed(1)}%）</b>｜狀態：<b>${statusLabel}</b>
+      `;
+
+      document.getElementById("payout-sim-result").textContent =
+        `試算（${lots} 張 = ${(lots * 1000).toLocaleString()} 股）：預估領息約 $${estCash.toLocaleString()} 元（前次基準約 $${prevCash.toLocaleString()} 元）`;
+    }
+
+    function renderDividends(dividends) {
+      const tbody = document.getElementById("dividend-tbody");
+      tbody.innerHTML = dividends.map((d, idx) => {
+        const nextOlder = dividends[idx + 1];
+        let gapText = "-";
+        if (nextOlder && typeof d.amount === "number" && typeof nextOlder.amount === "number") {
+          const diff = d.amount - nextOlder.amount;
+          gapText = `${diff > 0 ? "+" : ""}${diff.toFixed(3)} 元`;
+        }
+        return `
+          <tr>
+            <td>${d.ex_date || "-"}</td>
+            <td>${d.pay_date || "-"}</td>
+            <td>${d.source || "權利金"}</td>
+            <td>${Number(d.amount).toFixed(3)}</td>
+            <td>${gapText}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    ["sim-prev-div", "sim-premium-pct", "sim-lots"].forEach((id) => {
+      document.addEventListener("input", (e) => {
+        if (e.target && e.target.id === id) updateSimulation();
+      });
+    });
 
     fetch("./data.json?t=" + Date.now())
       .then((res) => res.json())
-      .then((rows) => {
-        if (!Array.isArray(rows) || rows.length === 0) {
+      .then((payload) => {
+        const rows = Array.isArray(payload) ? payload : (payload.records || []);
+        dividendList = Array.isArray(payload) ? [] : (payload.dividends || []);
+        renderDividends(dividendList);
+
+        if (!rows.length) {
           document.getElementById("update-meta").textContent = "尚無資料，請先到 Actions 手動執行一次更新。";
+          updateSimulation();
           return;
         }
+
         const latest = rows[rows.length - 1];
+        latestRecord = latest;
         document.getElementById("update-meta").textContent = `最新資料日期：${latest.date}｜更新時間：${latest.updated_at || "-"}`;
 
         const box = document.getElementById("advice-box");
         box.className = "advice-box " + (latest.signal || "HOLD");
         document.getElementById("advice-badge").textContent = latest.badge || "觀察中";
         document.getElementById("advice-text").textContent = latest.advice || "";
-        document.getElementById("advice-trend").textContent = "多日趨勢：" + ((latest.trend_summary || []).join("、") || "-");
-        document.getElementById("advice-reasons").textContent = "判斷依據：" + ((latest.reasons || []).join("；") || "-");
+        document.getElementById("advice-trend").textContent = "多日趨勢：" + ((latest.trend_summary || []).join("、") || "無明顯極端連續趨勢");
+        document.getElementById("advice-reasons").textContent = "判斷依據：" + ((latest.reasons || []).join("；") || "未觸發警示門檻");
 
         const kpis = [
-          ["00406A 市價", latest.etf_close ? `${Number(latest.etf_close).toFixed(2)} (${fmtPct(latest.etf_pct)})` : "-"],
-          ["加權指數漲跌", fmtPct(latest.idx_pct)],
-          ["相對大盤", fmtPp(latest.spread_vs_idx)],
-          ["折溢價", fmtPct(latest.premium_pct)],
-          ["三大法人買賣超", latest.inst_lots !== null && latest.inst_lots !== undefined ? `${latest.inst_lots > 0 ? "+" : ""}${fmtNum(latest.inst_lots)} 張` : "-"],
-          ["成交量", latest.volume_lots ? `${fmtNum(latest.volume_lots)} 張` : "-"],
+          {
+            label: "00406A 市價",
+            hint: "",
+            val: latest.etf_close ? `${fmtPrice(latest.etf_close)} (${fmtPct(latest.etf_pct)})` : "-"
+          },
+          {
+            label: "最新淨值",
+            hint: "真實價值",
+            val: latest.nav ? `${fmtPrice(latest.nav)} (${fmtPct(latest.nav_pct)})` : "-"
+          },
+          {
+            label: "加權指數漲跌",
+            hint: "",
+            val: fmtPct(latest.idx_pct)
+          },
+          {
+            label: "相對大盤",
+            hint: "00406A漲跌 − 大盤漲跌",
+            val: fmtPp(latest.spread_vs_idx)
+          },
+          {
+            label: "真實折溢價",
+            hint: "(市價-淨值)/淨值",
+            val: fmtPct(latest.true_premium_pct)
+          },
+          {
+            label: "三大法人買賣超",
+            hint: "",
+            val: latest.inst_lots !== null && latest.inst_lots !== undefined ? `${latest.inst_lots > 0 ? "+" : ""}${fmtNum(latest.inst_lots)} 張` : "-"
+          },
+          {
+            label: "成交量",
+            hint: "",
+            val: latest.volume_lots ? `${fmtNum(latest.volume_lots)} 張` : "-"
+          }
         ];
-        document.getElementById("kpi-grid").innerHTML = kpis.map(([l, v]) => `
-          <div class="kpi"><div class="label">${l}</div><div class="val">${v}</div></div>
+
+        document.getElementById("kpi-grid").innerHTML = kpis.map((k) => `
+          <div class="kpi">
+            <div class="label">${k.label}${k.hint ? `<span class="hint">${k.hint}</span>` : ""}</div>
+            <div class="val">${k.val}</div>
+          </div>
         `).join("");
+
+        document.getElementById("nav-summary").innerHTML = `
+          最新淨值：<b>${latest.nav ? fmtPrice(latest.nav) + " 元" : "-"}</b>（日變動 <b>${fmtPct(latest.nav_pct)}</b>）<br/>
+          高點回撤：<b>${fmtPct(latest.nav_dd_from_peak)}</b>｜20日均線乖離：<b>${fmtPct(latest.nav_vs_ma20_pct)}</b>
+        `;
+        document.getElementById("nav-rule").textContent =
+          "判斷原則：淨值持續走弱或回撤擴大且配息未同步調整時，代表『高息可能來自淨值侵蝕』，需提高風險警戒。";
+
+        if (dividendList.length && dividendList[0].amount) {
+          document.getElementById("sim-prev-div").value = dividendList[0].amount;
+        }
+        updateSimulation();
 
         const recent = rows.slice(-20);
         new Chart(document.getElementById("trendChart"), {
@@ -105,7 +278,8 @@
             datasets: [
               { label: "00406A 漲跌 (%)", data: recent.map((r) => r.etf_pct), borderColor: "#2563eb", tension: 0.25 },
               { label: "大盤漲跌 (%)", data: recent.map((r) => r.idx_pct), borderColor: "#6b7280", tension: 0.25 },
-              { label: "折溢價 (%)", data: recent.map((r) => r.premium_pct), borderColor: "#f59e0b", borderDash: [4, 4], tension: 0.25 }
+              { label: "淨值日變動 (%)", data: recent.map((r) => r.nav_pct), borderColor: "#10b981", tension: 0.25 },
+              { label: "真實折溢價 (%)", data: recent.map((r) => r.true_premium_pct), borderColor: "#f59e0b", borderDash: [4, 4], tension: 0.25 }
             ]
           },
           options: { responsive: true, interaction: { mode: "index", intersect: false } }
@@ -117,10 +291,11 @@
             <td>${r.date}</td>
             <td>${r.badge || "-"}</td>
             <td>${r.etf_close ?? "-"}</td>
+            <td>${r.nav ?? "-"}</td>
             <td>${fmtPct(r.etf_pct)}</td>
             <td>${fmtPct(r.idx_pct)}</td>
             <td>${fmtPp(r.spread_vs_idx)}</td>
-            <td>${fmtPct(r.premium_pct)}</td>
+            <td>${fmtPct(r.true_premium_pct)}</td>
             <td>${r.inst_lots !== null && r.inst_lots !== undefined ? (r.inst_lots > 0 ? "+" : "") + fmtNum(r.inst_lots) : "-"}</td>
           </tr>
         `).join("");
