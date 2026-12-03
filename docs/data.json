@@ -2,7 +2,7 @@
   "records": [
     {
       "date": "2026-12-03",
-      "updated_at": "2026-12-03 21:58:56",
+      "updated_at": "2026-12-03 22:02:07",
       "etf_close": 7.21,
       "etf_pct": 5.1,
       "volume_lots": 604730,
@@ -27,15 +27,16 @@
       "reasons": [
         "預估可配 0.159 元（達成 115.2%），貼近前次 0.138 元水準"
       ],
-      "true_premium_pct": null,
+      "true_premium_pct": -0.14,
       "nav_pct": null,
-      "nav_dd_from_peak": null,
-      "nav_vs_ma20_pct": null,
+      "nav_dd_from_peak": 0.0,
+      "nav_vs_ma20_pct": 0.0,
       "prev_dividend": 0.138,
       "est_payout": 0.159,
       "payout_gap": 0.021,
       "payout_achievement_pct": 115.2,
-      "payout_status": "達標可延續"
+      "payout_status": "達標可延續",
+      "nav": 7.22
     }
   ],
   "dividends": [
