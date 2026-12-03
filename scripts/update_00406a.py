@@ -106,27 +106,40 @@ def fetch_twse_day(date_str: str):
     }
 
 
-def fetch_latest_nav():
-    """嘗試抓取 00406A 最新每單位淨值"""
-    headers = {"User-Agent": "Mozilla/5.0"}
-    candidates = [
-        "https://www.ctbcinvestments.com.tw/Etf/00682450/Combination",
+def fetch_latest_nav(fallback_nav=None):
+    """抓取 00406A 最新每單位淨值，失敗時沿用前一筆有效淨值"""
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        )
+    }
+    urls = [
         "https://trustrt.fbs.com.tw/w/wr/wr02_ACDS171-E00900406A.djhtm",
+        "https://www.wantgoo.com/stock/etf/00406a/discount-premium",
+        "https://www.ctbcinvestments.com.tw/Etf/00682450/Combination",
     ]
-    for url in candidates:
+    for url in urls:
         try:
             resp = requests.get(url, headers=headers, timeout=12)
             resp.raise_for_status()
             text = re.sub(r"<[^>]+>", " ", resp.text)
             text = re.sub(r"\s+", " ", text)
-            m = re.search(r"(?:基金每單位淨值|每單位淨值|最新淨值)[^0-9]{0,25}(\d+\.\d{2})", text)
-            if m:
-                val = float(m.group(1))
-                if 2.0 <= val <= 30.0:
-                    return val
+
+            patterns = [
+                r"基金每單位淨值[^0-9]{0,30}(\d+\.\d{2})",
+                r"每單位淨值[^0-9]{0,30}(\d+\.\d{2})",
+                r"淨值\s*(\d+\.\d{2})",
+            ]
+            for pat in patterns:
+                m = re.search(pat, text)
+                if m:
+                    val = float(m.group(1))
+                    if 2.0 <= val <= 30.0:
+                        return val
         except Exception:
             continue
-    return None
+    return fallback_nav
 
 
 def evaluate_row(row, history, dividends):
@@ -165,134 +178,5 @@ def evaluate_row(row, history, dividends):
         row["nav_vs_ma20_pct"] = None
 
     # Covered Call 權利金與當期可配評估
-    # 以最近波動率（近期日漲跌幅平均絕對值）與淨值水位推估當期權利金/配息達成率
     recent_pcts = [abs(r["etf_pct"]) for r in all_rows[-10:] if r.get("etf_pct") is not None]
-    avg_abs_move = (sum(recent_pcts) / len(recent_pcts)) if recent_pcts else 1.5
-    # 波動適中（約 1.5%~3.5%）有利權利金收取；若淨值跌破 6.5 元則提高降息警戒
-    vol_factor = min(1.15, max(0.75, 0.85 + avg_abs_move * 0.08))
-    nav_factor = 1.0
-    if nav is not None:
-        if nav < 6.0:
-            nav_factor = 0.78
-        elif nav < 6.8:
-            nav_factor = 0.90
-        elif nav >= 7.5:
-            nav_factor = 1.05
-
-    est_payout = round(prev_dividend * vol_factor * nav_factor, 3)
-    achievement_pct = round((est_payout / prev_dividend) * 100, 1) if prev_dividend > 0 else 100.0
-    gap_amt = round(est_payout - prev_dividend, 3)
-
-    if achievement_pct >= 95:
-        payout_status = "達標可延續"
-    elif achievement_pct >= 80:
-        payout_status = "小幅承壓・留意降息"
-    else:
-        payout_status = "配息縮水警戒"
-
-    row["prev_dividend"] = prev_dividend
-    row["est_payout"] = est_payout
-    row["payout_gap"] = gap_amt
-    row["payout_achievement_pct"] = achievement_pct
-    row["payout_status"] = payout_status
-
-    # 綜合燈號判斷（含淨值侵蝕與配息風險）
-    reasons = []
-    trends = []
-    signal = "HOLD"
-
-    if row.get("nav_dd_from_peak") is not None and row["nav_dd_from_peak"] <= -25:
-        reasons.append(f"淨值較高點回撤 {row['nav_dd_from_peak']}%，須防配息侵蝕淨值")
-        signal = "CAUTION"
-
-    if row.get("nav_vs_ma20_pct") is not None and row["nav_vs_ma20_pct"] < -8:
-        reasons.append(f"淨值低於20日均線 {row['nav_vs_ma20_pct']}%，中短線淨值偏弱")
-        signal = "CAUTION"
-
-    if achievement_pct < 80:
-        reasons.append(f"預估可配 {est_payout:.3f} 元（達成 {achievement_pct}%），低於前次 {prev_dividend:.3f} 元")
-        signal = "TRIM"
-    elif achievement_pct < 95:
-        reasons.append(f"預估可配 {est_payout:.3f} 元（達成 {achievement_pct}%），略低於前次水準")
-        if signal == "HOLD":
-            signal = "CAUTION"
-    else:
-        reasons.append(f"預估可配 {est_payout:.3f} 元（達成 {achievement_pct}%），貼近前次 {prev_dividend:.3f} 元水準")
-
-    last3_spreads = [r.get("spread_vs_idx") for r in (history[-2:] + [row]) if r.get("spread_vs_idx") is not None]
-    if len(last3_spreads) == 3 and all(s < -1.5 for s in last3_spreads):
-        trends.append("連續3日明顯落後大盤")
-        if signal == "HOLD":
-            signal = "CAUTION"
-
-    if spread is not None and spread <= -4.0:
-        reasons.append(f"單日落後大盤 {spread:.2f}pp，波動放大")
-        if signal == "HOLD":
-            signal = "CAUTION"
-
-    badge_map = {
-        "HOLD": "🟢 續抱觀察",
-        "CAUTION": "🟡 留意淨值與配息",
-        "TRIM": "🔴 建議分批減持",
-    }
-    advice_map = {
-        "HOLD": "淨值與配息達成度尚在可接受區間，持續追蹤權利金波動與折溢價即可。",
-        "CAUTION": "淨值或配息達成率出現偏弱訊號，建議檢視部位水位與是否出現『領息縮水、淨值走低』。",
-        "TRIM": "預估可配息水準與淨值動能同步轉弱，建議評估分批降低曝險並控制回撤。",
-    }
-
-    row["signal"] = signal
-    row["badge"] = badge_map[signal]
-    row["advice"] = advice_map[signal]
-    row["trend_summary"] = trends
-    row["reasons"] = reasons
-    return row
-
-
-def main():
-    now = datetime.datetime.now(TZ)
-    today_str = now.strftime("%Y%m%d")
-    iso_date = now.strftime("%Y-%m-%d")
-
-    store = load_store()
-    records = store["records"]
-    dividends = store["dividends"]
-
-    market = fetch_twse_day(today_str)
-    nav = fetch_latest_nav()
-
-    existing_by_date = {r["date"]: r for r in records}
-    base_row = existing_by_date.get(iso_date, {"date": iso_date})
-
-    for k, v in market.items():
-        if v is not None:
-            base_row[k] = v
-    if nav is not None:
-        base_row["nav"] = nav
-    base_row["updated_at"] = now.strftime("%Y-%m-%d %H:%M:%S")
-
-    # 重新評估歷史與當日
-    merged_map = {r["date"]: r for r in records}
-    merged_map[iso_date] = base_row
-    sorted_dates = sorted(merged_map.keys())
-
-    evaluated_list = []
-    for d in sorted_dates:
-        cur = evaluate_row(merged_map[d], evaluated_list, dividends)
-        evaluated_list.append(cur)
-
-    os.makedirs(os.path.dirname(DATA_PATH), exist_ok=True)
-    with open(DATA_PATH, "w", encoding="utf-8") as f:
-        json.dump(
-            {
-                "records": evaluated_list,
-                "dividends": dividends,
-            },
-            f,
-            ensure_ascii=False,
-            indent=2,
-        )
-
-
-if __name__ == "__main__":
-    main()
+    avg_abs_move =
