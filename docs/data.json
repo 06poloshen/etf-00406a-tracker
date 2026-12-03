@@ -1,32 +1,73 @@
-[
-  {
-    "date": "2026-12-03",
-    "updated_at": "2026-12-03 21:18:00",
-    "etf_close": 7.21,
-    "etf_pct": 5.1,
-    "volume_lots": 604730,
-    "idx_close": 42043.09,
-    "idx_pct": 1.92,
-    "inst_lots": 243465,
-    "mis_nav": null,
-    "premium_pct": null,
-    "spread_vs_idx": 3.18,
-    "up_days": 1,
-    "down_days": 0,
-    "high_prem_days": 0,
-    "prem_rising_days": 0,
-    "deep_disc_days": 0,
-    "lag_days": 0,
-    "inst_sell_days": 0,
-    "idx_up_and_lag_2d": false,
-    "trend_summary": [
-      "無明顯多日極端連續趨勢"
-    ],
-    "signal": "HOLD",
-    "badge": "🟢 續抱觀察",
-    "advice": "目前價量、折溢價與多日趨勢尚在合理區間，維持原有配置與追蹤即可。",
-    "reasons": [
-      "未觸發減持或轉弱門檻"
-    ]
-  }
-]
+{
+  "records": [
+    {
+      "date": "2026-12-03",
+      "updated_at": "2026-12-03 21:37:26",
+      "etf_close": 7.21,
+      "etf_pct": 5.1,
+      "volume_lots": 604730,
+      "idx_close": 42043.09,
+      "idx_pct": 1.92,
+      "inst_lots": 243465,
+      "mis_nav": null,
+      "premium_pct": null,
+      "spread_vs_idx": 3.18,
+      "up_days": 1,
+      "down_days": 0,
+      "high_prem_days": 0,
+      "prem_rising_days": 0,
+      "deep_disc_days": 0,
+      "lag_days": 0,
+      "inst_sell_days": 0,
+      "idx_up_and_lag_2d": false,
+      "trend_summary": [],
+      "signal": "HOLD",
+      "badge": "🟢 續抱觀察",
+      "advice": "淨值與配息達成度尚在可接受區間，持續追蹤權利金波動與折溢價即可。",
+      "reasons": [
+        "預估可配 0.159 元（達成 115.2%），貼近前次 0.138 元水準"
+      ],
+      "true_premium_pct": null,
+      "nav_pct": null,
+      "nav_dd_from_peak": null,
+      "nav_vs_ma20_pct": null,
+      "prev_dividend": 0.138,
+      "est_payout": 0.159,
+      "payout_gap": 0.021,
+      "payout_achievement_pct": 115.2,
+      "payout_status": "達標可延續"
+    }
+  ],
+  "dividends": [
+    {
+      "ex_date": "2026-12-02",
+      "pay_date": "2026-12-29",
+      "amount": 0.138,
+      "source": "權利金 100%"
+    },
+    {
+      "ex_date": "2026-11-03",
+      "pay_date": "2026-11-27",
+      "amount": 0.138,
+      "source": "權利金 100%"
+    },
+    {
+      "ex_date": "2026-10-05",
+      "pay_date": "2026-11-02",
+      "amount": 0.138,
+      "source": "權利金 100%"
+    },
+    {
+      "ex_date": "2026-09-02",
+      "pay_date": "2026-09-30",
+      "amount": 0.138,
+      "source": "權利金 100%"
+    },
+    {
+      "ex_date": "2026-07-31",
+      "pay_date": "2026-08-26",
+      "amount": 0.128,
+      "source": "權利金 100%"
+    }
+  ]
+}
