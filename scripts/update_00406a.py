@@ -8,6 +8,8 @@ import requests
 TZ = ZoneInfo("Asia/Taipei")
 DATA_PATH = "docs/data.json"
 DEFAULT_PREV_DIVIDEND = 0.138
+# 當外部網頁在雲端抓不到淨值時使用的基準淨值（可依最新公告自行修改）
+MANUAL_NAV = 7.22
 
 DEFAULT_DIVIDEND_HISTORY = [
     {"ex_date": "2026-12-02", "pay_date": "2026-12-29", "amount": 0.138, "source": "權利金 100%"},
@@ -106,7 +108,7 @@ def fetch_twse_day(date_str: str):
 
 
 def fetch_latest_nav(fallback_nav=None):
-    """抓取 00406A 最新每單位淨值，抓不到時沿用前一筆有效淨值"""
+    """抓取 00406A 最新每單位淨值，失敗時依序使用前一筆淨值或 MANUAL_NAV"""
     session = requests.Session()
     headers = {
         "User-Agent": (
@@ -145,7 +147,10 @@ def fetch_latest_nav(fallback_nav=None):
                         return val
         except Exception:
             continue
-    return fallback_nav
+
+    if fallback_nav is not None:
+        return fallback_nav
+    return MANUAL_NAV
 
 
 def evaluate_row(row, history, dividends):
@@ -276,7 +281,7 @@ def main():
     prev_navs = [r["nav"] for r in records if r.get("nav") is not None]
     last_known_nav = prev_navs[-1] if prev_navs else None
     nav = fetch_latest_nav(fallback_nav=last_known_nav)
-    print(f"Fetched NAV for {iso_date}: {nav}")
+    print(f"Resolved NAV for {iso_date}: {nav}")
 
     existing_by_date = {r["date"]: r for r in records}
     base_row = existing_by_date.get(iso_date, {"date": iso_date})
