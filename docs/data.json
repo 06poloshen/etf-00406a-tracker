@@ -1,0 +1,32 @@
+[
+  {
+    "date": "2026-12-03",
+    "updated_at": "2026-12-03 21:18:00",
+    "etf_close": 7.21,
+    "etf_pct": 5.1,
+    "volume_lots": 604730,
+    "idx_close": 42043.09,
+    "idx_pct": 1.92,
+    "inst_lots": 243465,
+    "mis_nav": null,
+    "premium_pct": null,
+    "spread_vs_idx": 3.18,
+    "up_days": 1,
+    "down_days": 0,
+    "high_prem_days": 0,
+    "prem_rising_days": 0,
+    "deep_disc_days": 0,
+    "lag_days": 0,
+    "inst_sell_days": 0,
+    "idx_up_and_lag_2d": false,
+    "trend_summary": [
+      "無明顯多日極端連續趨勢"
+    ],
+    "signal": "HOLD",
+    "badge": "🟢 續抱觀察",
+    "advice": "目前價量、折溢價與多日趨勢尚在合理區間，維持原有配置與追蹤即可。",
+    "reasons": [
+      "未觸發減持或轉弱門檻"
+    ]
+  }
+]
