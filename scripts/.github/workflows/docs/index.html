@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>00406A 每日追蹤與投資建議</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f9; color: #1f2937; margin: 0; padding: 20px; }
+    .container { max-width: 980px; margin: 0 auto; }
+    .card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .advice-box { border-left: 5px solid #10b981; background: #f9fafb; padding: 14px 16px; border-radius: 8px; }
+    .advice-box.TRIM { border-left-color: #ef4444; background: #fef2f2; }
+    .advice-box.CAUTION { border-left-color: #f59e0b; background: #fffbeb; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; margin-top: 14px; }
+    .kpi { background: #f8fafc; border-radius: 8px; padding: 12px; }
+    .kpi .label { font-size: 12px; color: #6b7280; }
+    .kpi .val { font-size: 19px; font-weight: 700; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid #e5e7eb; text-align: right; }
+    th:first-child, td:first-child, td:nth-child(2) { text-align: left; }
+    .meta { font-size: 12px; color: #6b7280; margin-top: 6px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h2 style="margin:0 0 6px 0;">00406A 主動中信台灣收益｜每日追蹤與投資建議</h2>
+      <div id="update-meta" class="meta">載入中...</div>
+      <div id="advice-box" class="advice-box" style="margin-top:14px;">
+        <div id="advice-badge" style="font-weight:700;font-size:17px;">--</div>
+        <div id="advice-text" style="margin-top:6px;line-height:1.6;">--</div>
+        <div id="advice-trend" class="meta">--</div>
+        <div id="advice-reasons" class="meta">--</div>
+      </div>
+      <div class="grid" id="kpi-grid"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">00406A vs. 大盤漲跌幅與折溢價走勢</h3>
+      <canvas id="trendChart" height="100"></canvas>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">近期每日紀錄</h3>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th>建議燈號</th>
+              <th>00406A 市價</th>
+              <th>00406A 漲跌</th>
+              <th>大盤漲跌</th>
+              <th>相對大盤</th>
+              <th>折溢價</th>
+              <th>三大法人(張)</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const fmtPct = (v) => (v === null || v === undefined) ? "-" : `${v > 0 ? "+" : ""}${Number(v).toFixed(2)}%`;
+    const fmtPp = (v) => (v === null || v === undefined) ? "-" : `${v > 0 ? "+" : ""}${Number(v).toFixed(2)}pp`;
+    const fmtNum = (v) => (v === null || v === undefined) ? "-" : Number(v).toLocaleString();
+
+    fetch("./data.json?t=" + Date.now())
+      .then((res) => res.json())
+      .then((rows) => {
+        if (!Array.isArray(rows) || rows.length === 0) {
+          document.getElementById("update-meta").textContent = "尚無資料，請先到 Actions 手動執行一次更新。";
+          return;
+        }
+        const latest = rows[rows.length - 1];
+        document.getElementById("update-meta").textContent = `最新資料日期：${latest.date}｜更新時間：${latest.updated_at || "-"}`;
+
+        const box = document.getElementById("advice-box");
+        box.className = "advice-box " + (latest.signal || "HOLD");
+        document.getElementById("advice-badge").textContent = latest.badge || "觀察中";
+        document.getElementById("advice-text").textContent = latest.advice || "";
+        document.getElementById("advice-trend").textContent = "多日趨勢：" + ((latest.trend_summary || []).join("、") || "-");
+        document.getElementById("advice-reasons").textContent = "判斷依據：" + ((latest.reasons || []).join("；") || "-");
+
+        const kpis = [
+          ["00406A 市價", latest.etf_close ? `${Number(latest.etf_close).toFixed(2)} (${fmtPct(latest.etf_pct)})` : "-"],
+          ["加權指數漲跌", fmtPct(latest.idx_pct)],
+          ["相對大盤", fmtPp(latest.spread_vs_idx)],
+          ["折溢價", fmtPct(latest.premium_pct)],
+          ["三大法人買賣超", latest.inst_lots !== null && latest.inst_lots !== undefined ? `${latest.inst_lots > 0 ? "+" : ""}${fmtNum(latest.inst_lots)} 張` : "-"],
+          ["成交量", latest.volume_lots ? `${fmtNum(latest.volume_lots)} 張` : "-"],
+        ];
+        document.getElementById("kpi-grid").innerHTML = kpis.map(([l, v]) => `
+          <div class="kpi"><div class="label">${l}</div><div class="val">${v}</div></div>
+        `).join("");
+
+        const recent = rows.slice(-20);
+        new Chart(document.getElementById("trendChart"), {
+          type: "line",
+          data: {
+            labels: recent.map((r) => r.date.slice(5)),
+            datasets: [
+              { label: "00406A 漲跌 (%)", data: recent.map((r) => r.etf_pct), borderColor: "#2563eb", tension: 0.25 },
+              { label: "大盤漲跌 (%)", data: recent.map((r) => r.idx_pct), borderColor: "#6b7280", tension: 0.25 },
+              { label: "折溢價 (%)", data: recent.map((r) => r.premium_pct), borderColor: "#f59e0b", borderDash: [4, 4], tension: 0.25 }
+            ]
+          },
+          options: { responsive: true, interaction: { mode: "index", intersect: false } }
+        });
+
+        const tbody = document.getElementById("history-tbody");
+        tbody.innerHTML = [...rows].reverse().slice(0, 15).map((r) => `
+          <tr>
+            <td>${r.date}</td>
+            <td>${r.badge || "-"}</td>
+            <td>${r.etf_close ?? "-"}</td>
+            <td>${fmtPct(r.etf_pct)}</td>
+            <td>${fmtPct(r.idx_pct)}</td>
+            <td>${fmtPp(r.spread_vs_idx)}</td>
+            <td>${fmtPct(r.premium_pct)}</td>
+            <td>${r.inst_lots !== null && r.inst_lots !== undefined ? (r.inst_lots > 0 ? "+" : "") + fmtNum(r.inst_lots) : "-"}</td>
+          </tr>
+        `).join("");
+      });
+  </script>
+</body>
+</html>
