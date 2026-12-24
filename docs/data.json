@@ -547,6 +547,33 @@
       "reasons": [
         "預估可配 0.152 元（達成 110.1%），貼近前次 0.138 元水準"
       ]
+    },
+    {
+      "date": "2026-12-24",
+      "etf_close": 6.02,
+      "etf_pct": 2.73,
+      "idx_pct": 2.06,
+      "volume_lots": 570616,
+      "inst_lots": -110262,
+      "nav": 7.22,
+      "updated_at": "2026-12-24 20:49:19",
+      "spread_vs_idx": 0.67,
+      "true_premium_pct": -16.62,
+      "nav_pct": 0.0,
+      "nav_dd_from_peak": 0.0,
+      "nav_vs_ma20_pct": -0.0,
+      "prev_dividend": 0.138,
+      "est_payout": 0.155,
+      "payout_gap": 0.017,
+      "payout_achievement_pct": 112.3,
+      "payout_status": "達標可延續",
+      "signal": "HOLD",
+      "badge": "🟢 續抱觀察",
+      "advice": "淨值與配息達成度尚在可接受區間，持續追蹤權利金波動與折溢價即可。",
+      "trend_summary": [],
+      "reasons": [
+        "預估可配 0.155 元（達成 112.3%），貼近前次 0.138 元水準"
+      ]
     }
   ],
   "dividends": [
